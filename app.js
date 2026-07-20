@@ -51,7 +51,56 @@
         self.setClock();
       }, 30000);
       this.show("welcome");
-      console.log("[Column demo] ready");
+      this.updateV3StatusCard();
+      // Probe optional real-v3 API (?v3api=http://host:port)
+      if (window.COLUMN_V3 && window.COLUMN_V3.probeApi) {
+        window.COLUMN_V3.probeApi().then(function () {
+          console.log("[Column demo] v3:", window.COLUMN_V3.statusText());
+          self.updateV3StatusCard();
+        });
+      }
+      console.log(
+        "[Column demo] ready ·",
+        window.COLUMN_V3 ? window.COLUMN_V3.statusText() : "v3 proxy",
+        "bundleUsers=",
+        window.COLUMN_V3 && window.COLUMN_V3.bundleUsers
+          ? window.COLUMN_V3.bundleUsers().length
+          : 0
+      );
+    },
+
+    updateV3StatusCard: function () {
+      var text = this.$("#v3-status-text");
+      var btn = this.$("#v3-open-demos");
+      var card = this.$("#v3-status-card");
+      if (!text) return;
+      var has =
+        window.COLUMN_V3 &&
+        window.COLUMN_V3.hasRealV3Users &&
+        window.COLUMN_V3.hasRealV3Users();
+      var status = window.COLUMN_V3 ? window.COLUMN_V3.statusText() : "v3 proxy (offline stand-in)";
+      if (has) {
+        text.innerHTML =
+          "<b>Real v3 loaded.</b> " +
+          this.esc(status) +
+          "<br/>Tap below → open a green <b>v3 real</b> reader (Giulia / Marco / Sofia).";
+        if (btn) btn.style.display = "block";
+        if (card) {
+          card.style.borderColor = "#16a34a";
+          card.style.background = "#f0fdf4";
+        }
+      } else {
+        text.innerHTML =
+          "<b>v3 proxy mode.</b> " +
+          this.esc(status) +
+          "<br/>If you exported a bundle, hard-refresh (Ctrl+F5) and open this folder via " +
+          "<code>http://127.0.0.1:8790/</code> (not GitHub / not double-click).";
+        if (btn) btn.style.display = "none";
+        if (card) {
+          card.style.borderColor = "#ca8a04";
+          card.style.background = "#fffbeb";
+        }
+      }
     },
 
     cat: function () {
@@ -59,6 +108,43 @@
     },
     eng: function () {
       return window.COLUMN_ENGINE;
+    },
+
+    /** Resolve article from catalog, current feed, or real-v3 bundle */
+    resolveArticle: function (id) {
+      var a = this.cat().articleById(id);
+      if (a) return this.normalizeArticle(a);
+      var feed = this.state.feed;
+      if (feed && feed.items) {
+        for (var i = 0; i < feed.items.length; i++) {
+          if (feed.items[i].id === id) return this.normalizeArticle(feed.items[i]);
+        }
+      }
+      if (window.COLUMN_V3 && window.COLUMN_V3.getBundle) {
+        var b = window.COLUMN_V3.getBundle();
+        if (b && b.articles) {
+          for (var j = 0; j < b.articles.length; j++) {
+            if (b.articles[j].id === id) return this.normalizeArticle(b.articles[j]);
+          }
+        }
+      }
+      return null;
+    },
+
+    normalizeArticle: function (a) {
+      if (!a) return null;
+      var o = Object.assign({}, a);
+      if (o.hoursAgo == null && o.hours_ago != null) o.hoursAgo = o.hours_ago;
+      if (o.hoursAgo == null) o.hoursAgo = 12;
+      if (!o.gradientFrom) o.gradientFrom = o.cover_from || o.gradient_from || "#1e293b";
+      if (!o.gradientTo) o.gradientTo = o.cover_to || o.gradient_to || "#1d4ed8";
+      if (!o.summary && o.dek) o.summary = o.dek;
+      if (!o.author) o.author = "Column";
+      if (!o.body) {
+        o.body = o.summary || "";
+      }
+      if (Array.isArray(o.body)) o.body = o.body.join("\n\n");
+      return o;
     },
 
     $: function (sel, root) {
@@ -109,16 +195,39 @@
     rebuildFeed: function (opts) {
       opts = opts || {};
       var st = this.state;
+      var self = this;
       var exclude = this.skipped();
       var options = {
         refreshSeed: st.refreshSeed || 0,
         deprioritizeIds: st.lastFeedIds || [],
       };
-      var result = null;
+
+      function applyResult(result) {
+        st.feed = result;
+        if (result && result.items) {
+          st.lastFeedIds = result.items.map(function (a) {
+            return a.id;
+          });
+        }
+        if (opts.rerender && st.screen === "feed") self.renderFeed();
+        if (opts.rerender && st.screen === "debug") self.renderDebug();
+        return result;
+      }
+
+      // Warm demo: prefer real v3 (bundle precompute or live API)
       if (st.mode === "warm_demo" && st.demoUser) {
-        result = this.eng().buildWarmFeed(st.demoUser, 12, st.v4, exclude, options);
-      } else if (st.mode === "session") {
-        result = this.eng().buildSessionFeed(
+        if (window.COLUMN_V3 && window.COLUMN_V3.buildWarmFeedAsync) {
+          return window.COLUMN_V3
+            .buildWarmFeedAsync(st.demoUser, 12, st.v4, exclude, options, self.eng())
+            .then(applyResult);
+        }
+        return Promise.resolve(
+          applyResult(this.eng().buildWarmFeed(st.demoUser, 12, st.v4, exclude, options))
+        );
+      }
+
+      if (st.mode === "session") {
+        var result = this.eng().buildSessionFeed(
           st.prefs,
           st.interactions,
           12,
@@ -126,14 +235,9 @@
           exclude,
           options
         );
+        return Promise.resolve(applyResult(result));
       }
-      st.feed = result;
-      if (result && result.items) {
-        st.lastFeedIds = result.items.map(function (a) {
-          return a.id;
-        });
-      }
-      return result;
+      return Promise.resolve(applyResult(null));
     },
 
     show: function (screen) {
@@ -170,6 +274,9 @@
 
     renderTopbar: function () {
       var path = this.state.feed && this.state.feed.path;
+      var v3m =
+        (this.state.feed && (this.state.feed.v3Mode || (this.state.feed.pipeline && this.state.feed.pipeline.v3Mode))) ||
+        "";
       var pill = this.$("#path-pill");
       var sub = this.$("#top-sub");
       if (pill) {
@@ -177,14 +284,21 @@
           pill.style.display = "none";
         } else {
           pill.style.display = "inline-flex";
-          pill.textContent = path;
+          var label = path;
+          if (path === "warm" && v3m === "real") label = "warm · v3 real";
+          else if (path === "warm" && v3m === "proxy") label = "warm · v3 proxy";
+          pill.textContent = label;
           pill.className = "pill " + path;
         }
       }
       if (sub) {
+        var v3status =
+          window.COLUMN_V3 && window.COLUMN_V3.statusText
+            ? " · " + window.COLUMN_V3.statusText()
+            : "";
         sub.textContent = this.state.prefs.name
           ? this.state.prefs.name + " · press review"
-          : "Column prototype";
+          : "Column prototype" + (path ? "" : v3status);
       }
     },
 
@@ -240,33 +354,61 @@
       }
     },
 
+    demoUsers: function () {
+      var base = this.cat().DEMO_USERS || [];
+      if (window.COLUMN_V3 && window.COLUMN_V3.getDemoUsersMerged) {
+        return window.COLUMN_V3.getDemoUsersMerged(base);
+      }
+      return base;
+    },
+
     renderDemos: function () {
       var host = this.$("#demo-list");
       if (!host) return;
       var self = this;
-      host.innerHTML = this.cat()
-        .DEMO_USERS.map(function (u) {
-          return (
-            '<div class="card">' +
-            '<strong style="font-size:16px">' +
-            self.esc(u.name) +
-            "</strong>" +
-            '<div style="color:var(--blue);font-weight:700;font-size:13px;margin-top:2px">' +
-            self.esc(u.subtitle) +
-            "</div>" +
-            '<div style="font-size:12px;color:var(--muted);margin-top:6px">History · ' +
-            u.historyLen +
-            "</div>" +
-            '<div style="font-size:12px;color:var(--muted)">' +
-            self.esc((u.prefs.topics || []).join(", ")) +
-            "</div>" +
-            '<button type="button" class="btn primary" data-action="warm" data-id="' +
-            self.esc(u.id) +
-            '" style="margin-top:10px">Open their feed</button>' +
-            "</div>"
-          );
-        })
-        .join("");
+      var users = this.demoUsers();
+      var v3note =
+        window.COLUMN_V3 && window.COLUMN_V3.hasRealV3Users && window.COLUMN_V3.hasRealV3Users()
+          ? '<div class="card" style="border-color:#16a34a"><div class="section-label">Real v3 loaded</div>' +
+            '<p class="p" style="margin:0">' +
+            self.esc(window.COLUMN_V3.statusText()) +
+            " — open a <b>v3_real_*</b> user below.</p></div>"
+          : '<div class="card"><div class="section-label">v3 mode</div>' +
+            '<p class="p" style="margin:0">' +
+            self.esc(window.COLUMN_V3 ? window.COLUMN_V3.statusText() : "v3 proxy") +
+            ". To use the trained model, run <code>v3_pipeline/export_demo_bundle.py</code> " +
+            "after downloading <code>column_v3_real_best.pt</code>.</p></div>";
+      host.innerHTML =
+        v3note +
+        users
+          .map(function (u) {
+            var isReal = u.v3Mode === "real" || String(u.id).indexOf("v3_real") === 0;
+            return (
+              '<div class="card"' +
+              (isReal ? ' style="border-color:#16a34a"' : "") +
+              ">" +
+              '<strong style="font-size:16px">' +
+              self.esc(u.name) +
+              "</strong>" +
+              (isReal
+                ? '<span class="pill warm" style="margin-left:8px">v3 real</span>'
+                : '<span class="pill" style="margin-left:8px;opacity:.7">v3 proxy</span>') +
+              '<div style="color:var(--blue);font-weight:700;font-size:13px;margin-top:2px">' +
+              self.esc(u.subtitle) +
+              "</div>" +
+              '<div style="font-size:12px;color:var(--muted);margin-top:6px">History · ' +
+              u.historyLen +
+              "</div>" +
+              '<div style="font-size:12px;color:var(--muted)">' +
+              self.esc((u.prefs.topics || []).join(", ")) +
+              "</div>" +
+              '<button type="button" class="btn primary" data-action="warm" data-id="' +
+              self.esc(u.id) +
+              '" style="margin-top:10px">Open their feed</button>' +
+              "</div>"
+            );
+          })
+          .join("");
     },
 
     renderFeed: function () {
@@ -282,16 +424,28 @@
         return;
       }
       var flags = this.state.flags;
-      var items = (feed.items || []).filter(function (a) {
-        return !(flags[a.id] && flags[a.id].skip);
-      });
+      var self = this;
+      var items = (feed.items || [])
+        .map(function (a) {
+          return self.normalizeArticle(a);
+        })
+        .filter(function (a) {
+          return a && !(flags[a.id] && flags[a.id].skip);
+        });
       if (meta) {
+        var v3tag =
+          feed.v3Mode === "real" || (feed.pipeline && feed.pipeline.v3Mode === "real")
+            ? " · v3 real"
+            : feed.path === "warm"
+              ? " · v3 proxy"
+              : "";
         meta.textContent =
           items.length +
           " stories · " +
           this.positiveCount() +
           " positives · " +
-          (feed.pathLabel || "");
+          (feed.pathLabel || "") +
+          v3tag;
       }
       if (!items.length) {
         host.innerHTML =
@@ -299,7 +453,6 @@
           '<button type="button" class="btn primary" data-action="refresh">Refresh feed</button></div>';
         return;
       }
-      var self = this;
       host.innerHTML = items
         .map(function (a) {
           var fl = flags[a.id] || {};
@@ -390,13 +543,7 @@
       var host = this.$("#article-body");
       if (!host) return;
       var id = this.state.articleId;
-      var a =
-        (this.state.feed &&
-          this.state.feed.items &&
-          this.state.feed.items.filter(function (x) {
-            return x.id === id;
-          })[0]) ||
-        this.cat().articleById(id);
+      var a = this.resolveArticle(id);
       if (!a) {
         host.innerHTML =
           '<div class="card"><p class="p">Article not found</p>' +
@@ -536,6 +683,16 @@
         '<p class="p"><b>Path:</b> ' +
         self.esc(f.path) +
         "</p>" +
+        '<p class="p"><b>v3 mode:</b> ' +
+        self.esc(f.v3Mode || p.v3Mode || (f.path === "warm" ? "proxy" : "n/a (cold)")) +
+        " · " +
+        self.esc(window.COLUMN_V3 ? window.COLUMN_V3.statusText() : "v3 proxy") +
+        "</p>" +
+        (p.checkpoint_val_auc != null
+          ? '<p class="p"><b>Checkpoint val AUC:</b> ' +
+            Number(p.checkpoint_val_auc).toFixed(4) +
+            "</p>"
+          : "") +
         '<p class="p"><b>Positives:</b> ' +
         self.positiveCount() +
         "</p>" +
@@ -571,6 +728,7 @@
     },
 
     startSession: function () {
+      var self = this;
       this.syncNameFromInput();
       if (!this.state.prefs.topics.length) {
         this.toast("Pick at least 1 topic");
@@ -581,13 +739,15 @@
       this.state.demoUser = null;
       this.state.interactions = [];
       this.state.flags = {};
-      this.rebuildFeed();
-      this.show("feed");
-      this.toast("Cold feed ready");
+      this.rebuildFeed({ rerender: false }).then(function () {
+        self.show("feed");
+        self.toast("Cold feed ready");
+      });
     },
 
     startWarm: function (id) {
-      var users = this.cat().DEMO_USERS;
+      var self = this;
+      var users = this.demoUsers();
       var user = null;
       for (var i = 0; i < users.length; i++) {
         if (users[i].id === id) user = users[i];
@@ -600,18 +760,23 @@
       this.state.demoUser = user;
       this.state.prefs = {
         name: user.name,
-        topics: user.prefs.topics.slice(),
-        places: user.prefs.places.slice(),
-        publishers: user.prefs.publishers.slice(),
-        balance: user.prefs.balance,
+        topics: (user.prefs && user.prefs.topics ? user.prefs.topics : []).slice(),
+        places: (user.prefs && user.prefs.places ? user.prefs.places : []).slice(),
+        publishers: (user.prefs && user.prefs.publishers ? user.prefs.publishers : []).slice(),
+        balance: (user.prefs && user.prefs.balance) || "half",
       };
       this.state.interactions = (user.history || []).map(function (aid) {
         return { articleId: aid, action: "opened", ts: Date.now() };
       });
       this.state.flags = {};
-      this.rebuildFeed();
-      this.show("feed");
-      this.toast(user.name + "'s feed ready");
+      this.rebuildFeed({ rerender: false }).then(function () {
+        self.show("feed");
+        var mode =
+          self.state.feed && self.state.feed.v3Mode === "real"
+            ? " · real v3"
+            : " · v3 proxy";
+        self.toast(user.name + "'s feed ready" + mode);
+      });
     },
 
     interact: function (id, action) {
@@ -628,18 +793,20 @@
       var before = this.state.feed && this.state.feed.path;
       var msg = "";
 
+      var self = this;
       if (action === "open") {
         fl.opened = true;
         this.state.interactions.push({ articleId: id, action: "opened", ts: Date.now() });
         this.state.flags[id] = fl;
         this.state.articleId = id;
-        this.rebuildFeed();
-        this.show("article");
-        if (before === "cold" && this.state.feed && this.state.feed.path === "warm") {
-          this.toast("Promoted to warm path");
-        } else {
-          this.toast("Opened");
-        }
+        this.rebuildFeed({ rerender: false }).then(function () {
+          self.show("article");
+          if (before === "cold" && self.state.feed && self.state.feed.path === "warm") {
+            self.toast("Promoted to warm path");
+          } else {
+            self.toast("Opened");
+          }
+        });
         return;
       }
 
@@ -663,25 +830,24 @@
       }
 
       this.state.flags[id] = fl;
-      this.rebuildFeed();
-
-      if (action === "skip" && this.state.screen === "article") {
-        this.show("feed");
-      } else if (this.state.screen === "feed") {
-        this.renderFeed();
-        this.renderTopbar();
-      } else if (this.state.screen === "article") {
-        this.renderArticle();
-        this.renderTopbar();
-      } else {
-        this.show(this.state.screen);
-      }
-
-      if (before === "cold" && this.state.feed && this.state.feed.path === "warm") {
-        this.toast("Promoted to warm path");
-      } else {
-        this.toast(msg);
-      }
+      this.rebuildFeed({ rerender: false }).then(function () {
+        if (action === "skip" && self.state.screen === "article") {
+          self.show("feed");
+        } else if (self.state.screen === "feed") {
+          self.renderFeed();
+          self.renderTopbar();
+        } else if (self.state.screen === "article") {
+          self.renderArticle();
+          self.renderTopbar();
+        } else {
+          self.show(self.state.screen);
+        }
+        if (before === "cold" && self.state.feed && self.state.feed.path === "warm") {
+          self.toast("Promoted to warm path");
+        } else if (msg) {
+          self.toast(msg);
+        }
+      });
     },
 
     reset: function () {
@@ -765,48 +931,55 @@
       if (action === "refresh") {
         // Pull-to-refresh style: rotate catalog + deprioritize last page
         // so the news list visibly changes.
+        var selfRefresh = this;
         this.state.articleId = null;
         this.state.refreshSeed = (this.state.refreshSeed || 0) + 1;
         var prevIds = (this.state.lastFeedIds || []).slice();
-        var result = this.rebuildFeed({ isRefresh: true });
-        this.show("feed");
-        var n = result && result.items ? result.items.length : 0;
-        var newIds = result && result.items ? result.items.map(function (a) { return a.id; }) : [];
-        var changed = 0;
-        for (var i = 0; i < newIds.length; i++) {
-          if (prevIds.indexOf(newIds[i]) < 0) changed += 1;
-        }
-        this.toast(
-          "New mix · " +
-            changed +
-            " different stories · refresh #" +
-            this.state.refreshSeed
-        );
-        var feedScreen = this.$('[data-screen="feed"]');
-        if (feedScreen) feedScreen.scrollTop = 0;
-        var list = this.$("#feed-list");
-        if (list) {
-          list.style.opacity = "0.25";
-          setTimeout(function () {
-            list.style.opacity = "1";
-          }, 150);
-        }
-        // update meta line with refresh badge
-        var meta = this.$("#feed-meta");
-        if (meta && result) {
-          meta.textContent =
-            n +
-            " stories · refresh #" +
-            this.state.refreshSeed +
-            " · " +
-            (result.pathLabel || "") +
-            " · " +
-            changed +
-            " new vs last page";
-        }
+        this.rebuildFeed({ isRefresh: true, rerender: true }).then(function (result) {
+          selfRefresh.show("feed");
+          var n = result && result.items ? result.items.length : 0;
+          var newIds =
+            result && result.items
+              ? result.items.map(function (a) {
+                  return a.id;
+                })
+              : [];
+          var changed = 0;
+          for (var i = 0; i < newIds.length; i++) {
+            if (prevIds.indexOf(newIds[i]) < 0) changed += 1;
+          }
+          selfRefresh.toast(
+            "New mix · " +
+              changed +
+              " different stories · refresh #" +
+              selfRefresh.state.refreshSeed
+          );
+          var feedScreen = selfRefresh.$('[data-screen="feed"]');
+          if (feedScreen) feedScreen.scrollTop = 0;
+          var list = selfRefresh.$("#feed-list");
+          if (list) {
+            list.style.opacity = "0.25";
+            setTimeout(function () {
+              list.style.opacity = "1";
+            }, 150);
+          }
+          var meta = selfRefresh.$("#feed-meta");
+          if (meta && result) {
+            meta.textContent =
+              n +
+              " stories · refresh #" +
+              selfRefresh.state.refreshSeed +
+              " · " +
+              (result.pathLabel || "") +
+              " · " +
+              changed +
+              " new vs last page";
+          }
+        });
         return true;
       }
       if (action === "rerank") {
+        var selfRerank = this;
         var lambda = this.$("#dbg-lambda");
         var fresh = this.$("#dbg-fresh");
         var ef = this.$("#dbg-ef");
@@ -817,10 +990,11 @@
         if (ef) this.state.v4.enableFreshness = !!ef.checked;
         if (em) this.state.v4.enableMmr = !!em.checked;
         if (ec) this.state.v4.enableCaps = !!ec.checked;
-        this.rebuildFeed();
-        this.renderDebug();
-        this.renderTopbar();
-        this.toast("Re-ranked");
+        this.rebuildFeed({ rerender: false }).then(function () {
+          selfRerank.renderDebug();
+          selfRerank.renderTopbar();
+          selfRerank.toast("Re-ranked");
+        });
         return true;
       }
       return false;

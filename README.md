@@ -1,6 +1,6 @@
 # Column Recommender Prototype
 
-Interactive **news feed demo** for the Column thesis recommender.
+Interactive **news feed demo** for the Column thesis recommender (cold rules + **real v3** warm scores + **v4** re-rank).
 
 Works offline in the browser. No backend. No Expo.
 
@@ -21,6 +21,8 @@ Or use the live site (if GitHub Pages is enabled):
 
 **https://sam9875.github.io/Column-Demo-apk/**
 
+Hard-refresh (**Ctrl+F5**) if you still see an old version.
+
 ---
 
 ## Install on Android
@@ -34,19 +36,18 @@ Or use the live site (if GitHub Pages is enabled):
 
 iPhone cannot install APKs — use the browser version instead.
 
+> **Note:** The browser package includes **real v3** precomputed scores (`v3_bundle.js`). Rebuild the APK from this folder if the Android build should match the latest browser demo.
+
 ---
 
 ## How to use (5 minutes)
 
-1. Tap **Start as new reader**  
-2. Type your name → pick topics / places → **Build my feed**  
-3. You should see a **cold** feed (new-user path)  
-4. Open a story with **Open article** (or tap the cover / title)  
-5. Try **Save**, **Skip**, **Why?**  
-6. Tap **Refresh feed** — headlines should change  
-7. Tap **Debug** — change λ MMR or freshness → **Re-rank feed** → back to feed  
-8. Tap **Demos** → open **Giulia** (warm-user path)  
-9. As a new user, open **5 different** articles → path becomes **warm**
+1. On the home screen, check the green **v3 ranking status** card — it should say **Real v3 loaded**  
+2. Tap **Open real v3 demo readers** (or **Browse demo warm readers** / **Demos**)  
+3. Open a user with the green **v3 real** badge (Giulia / Marco / Sofia first)  
+4. Top pill should show **`warm · v3 real`** · Debug shows `v3Mode: real`  
+5. Also try **Start as new reader** → cold survey feed → open **5 different** articles → warm path  
+6. **Refresh feed**, **Save**, **Skip**, **Why?**, **Debug** (MMR / freshness knobs)
 
 **New** / logo resets the session.
 
@@ -56,19 +57,20 @@ iPhone cannot install APKs — use the browser version instead.
 
 | Feature | What it is |
 |--------|------------|
-| Cold path | New users (history &lt; 5) — survey-style slots: popular → theme → place → publisher → surprise |
-| Warm path | Users with more history / demo users — preference scores + v4 re-rank |
+| Cold path | New users (history &lt; 5) — survey production slots: popular → theme → place → publisher → surprise |
+| Warm **v3 real** | Trained **TwoTowerV3** scores (precomputed in `v3_bundle.js`) + v4 re-rank |
+| Warm **v3 proxy** | Preference stand-in (older demo users / new-reader warm without the neural net) |
 | v4 re-rank | Freshness boost, MMR diversity, publisher/theme caps |
-| Why? | Why that card was ranked for you |
-| Debug | Inspect path, slots, final ranking; tweak re-rank knobs |
+| Why? / Debug | Explainability + pipeline knobs |
 
 ---
 
 ## Demo scope (please read)
 
-- **Real:** cold-start rules, v4 re-rank logic, explainable feed, offline catalog  
-- **Demo stand-in:** warm scores are not the trained SageMaker model weights  
-- **Not production:** not live Column data / not the real Column app  
+- **Real v3 (this version):** warm demo users marked **v3 real** use scores from the trained thesis checkpoint (`column_v3_real_best.pt`, val AUC ≈ 0.67), exported offline into `v3_bundle.js`  
+- **Real:** cold-start survey rule, v4 re-rank logic, explainable feed  
+- **Still demo content:** article titles for v3-real cards are lightweight wrappers around production item ids (not full CMS copy)  
+- **Not production:** not the live Column consumer app / not live S3 ranking  
 
 This is a thesis prototype for company review.
 
@@ -78,6 +80,8 @@ This is a thesis prototype for company review.
 
 ```
 index.html, app.js, data.js, engine.js, styles…
+v3_bundle.js     real TwoTowerV3 precomputed feeds
+v3_client.js     loads bundle / optional live API
 assets/          logo
 release/         Column_Prototype.apk
 ```

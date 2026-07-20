@@ -56,6 +56,13 @@
                 <h1 class="h1">La tua rassegna stampa personale.</h1>
                 <p class="p">Your personal press review — curated for you, without ads or paywalls.</p>
               </div>
+              <div class="card" id="v3-status-card" style="border:1px solid #16a34a;background:#f0fdf4">
+                <div class="section-label" style="color:#15803d">v3 ranking status</div>
+                <p class="p" id="v3-status-text" style="margin:0">Checking…</p>
+                <button type="button" class="btn primary" data-action="nav" data-screen="demos" id="v3-open-demos" style="margin-top:10px;display:none">
+                  Open real v3 demo readers →
+                </button>
+              </div>
               <div class="card">
                 <div class="check"><img src="assets/check_blue.png" alt="" /> Contents selected for you</div>
                 <div class="check"><img src="assets/check_blue.png" alt="" /> Read in-app · no ads / paywall (demo)</div>
@@ -86,7 +93,7 @@
 
             <section class="screen" data-screen="demos" style="display:none">
               <h1 class="h1" style="font-size:22px">Warm demo readers</h1>
-              <p class="p">history ≥ 5 → warm path + v4 re-rank</p>
+              <p class="p">Green <b>v3 real</b> = trained TwoTowerV3. Grey <b>v3 proxy</b> = offline stand-in.</p>
               <div id="demo-list"></div>
               <button type="button" class="btn ghost" data-action="nav" data-screen="welcome">Back</button>
             </section>
@@ -120,8 +127,11 @@
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="engine.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=real3"></script>
+  <script src="engine.js?v=real3"></script>
+  <!-- Real v3 precomputed scores (export_demo_bundle.py) -->
+  <script src="v3_bundle.js?v=real3"></script>
+  <script src="v3_client.js?v=real3"></script>
+  <script src="app.js?v=real3"></script>
 </body>
 </html>

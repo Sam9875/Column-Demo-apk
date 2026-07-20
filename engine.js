@@ -383,10 +383,12 @@ function buildWarmFeed(user, limit = 12, v4Config = {}, excludeIds = [], options
 
   return {
     path: "warm",
-    pathLabel: "Warm → preference scores → v4 re-rank",
+    pathLabel: "Warm → preference scores (v3 proxy) → v4 re-rank",
+    v3Mode: "proxy",
     items: v4.items,
     pipeline: {
       path: "warm",
+      v3Mode: "proxy",
       historyLen: user.historyLen ?? history.length,
       user: { id: user.id, name: user.name },
       prefs,
@@ -402,7 +404,9 @@ function buildWarmFeed(user, limit = 12, v4Config = {}, excludeIds = [], options
         components: r.components,
       })),
       honesty:
-        "Warm scores stand in for trained two-tower (v3). v4 matches thesis algorithm.",
+        "v3Mode=proxy: warm scores are preference stand-ins (not the trained .pt). " +
+        "Load phone_demo/v3_bundle.js (export_demo_bundle.py) or ?v3api= for real TwoTowerV3. " +
+        "v4 re-rank matches the thesis algorithm.",
     },
   };
 }
@@ -481,5 +485,12 @@ function buildSessionFeed(
     buildColdFeed: buildColdFeed,
     buildWarmFeed: buildWarmFeed,
     buildSessionFeed: buildSessionFeed,
+    /** True when real v3 bundle or API client is available */
+    v3Status: function () {
+      if (window.COLUMN_V3 && window.COLUMN_V3.statusText) {
+        return window.COLUMN_V3.statusText();
+      }
+      return "v3 proxy (offline stand-in)";
+    },
   };
 })();
