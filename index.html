@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Column Prototype</title>
+  <link rel="icon" href="assets/column_logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="mobile-app.css" />
+</head>
+<body class="phone-only">
+  <!-- Realistic phone frame on page; full-bleed on real mobile/APK -->
+  <div class="device-stage">
+    <div class="phone-bezel">
+      <div class="phone-btn phone-btn-power" aria-hidden="true"></div>
+      <div class="phone-btn phone-btn-vol-up" aria-hidden="true"></div>
+      <div class="phone-btn phone-btn-vol-down" aria-hidden="true"></div>
+
+      <div class="phone-shell">
+        <div class="phone-inner" id="phone-root">
+          <div class="dynamic-island" aria-hidden="true"></div>
+
+          <div class="status-bar" aria-hidden="true">
+            <div class="sb-left"><span id="clock">09:41</span></div>
+            <div class="sb-right">
+              <span class="sb-icons" aria-hidden="true">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 12h2v3H1v-3zm4-3h2v6H5V9zm4-3h2v9H9V6zm4-4h2v13h-2V2z"/></svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-3.4-2.1.9.9a3.6 3.6 0 0 1 5 0l.9-.9a4.9 4.9 0 0 0-6.8 0zm-2-2 .9.9a6.4 6.4 0 0 1 9 0l.9-.9a7.7 7.7 0 0 0-10.8 0z"/></svg>
+              </span>
+              <span class="sb-pct" id="battery-pct">87%</span>
+              <span class="battery" title="Battery"><i id="battery-fill"></i></span>
+            </div>
+          </div>
+
+          <div class="app" id="app">
+            <div class="topbar" id="app-topbar" style="display:none">
+              <button type="button" class="logo-btn" data-action="logo" title="Home">
+                <img class="logo" src="assets/column_logo.png" alt="Column" />
+              </button>
+              <div class="meta">
+                <div class="sub" id="top-sub">Your press review</div>
+              </div>
+              <span class="pill" id="path-pill" style="display:none">cold</span>
+            </div>
+
+            <div class="toolbar" id="app-toolbar" style="display:none">
+              <button type="button" class="btn sm" data-action="nav" data-screen="debug">Debug</button>
+              <button type="button" class="btn sm" data-action="refresh">Refresh feed</button>
+              <button type="button" class="btn sm" data-action="nav" data-screen="demos">Demos</button>
+              <button type="button" class="btn sm" data-action="reset">New</button>
+            </div>
+
+            <section class="screen active" data-screen="welcome" style="display:block">
+              <div class="hero-welcome">
+                <img class="logo-lg" src="assets/column_logo.png" alt="Column" />
+                <h1 class="h1">La tua rassegna stampa personale.</h1>
+                <p class="p">Your personal press review — curated for you, without ads or paywalls.</p>
+              </div>
+              <div class="card">
+                <div class="check"><img src="assets/check_blue.png" alt="" /> Contents selected for you</div>
+                <div class="check"><img src="assets/check_blue.png" alt="" /> Read in-app · no ads / paywall (demo)</div>
+                <div class="check"><img src="assets/check_blue.png" alt="" /> Personalization + explainable ranking</div>
+              </div>
+              <button type="button" class="btn primary" data-action="nav" data-screen="onboard">Start as new reader</button>
+              <button type="button" class="btn" data-action="nav" data-screen="demos">Browse demo warm readers</button>
+            </section>
+
+            <section class="screen" data-screen="onboard" style="display:none">
+              <h1 class="h1" style="font-size:22px">Set up your press review</h1>
+              <p class="p">Signals used for the cold-start feed (survey production rule).</p>
+              <div class="section-label">Name</div>
+              <input class="field" id="pref-name" type="text" placeholder="Your name" maxlength="40" autocomplete="name" />
+              <div class="section-label">Topics (1–4)</div>
+              <div class="chips" id="chips-topics"></div>
+              <div class="section-label">Places (up to 3)</div>
+              <div class="chips" id="chips-places"></div>
+              <div class="section-label">Publishers (up to 3)</div>
+              <div class="chips" id="chips-publishers"></div>
+              <div class="section-label">Feed balance</div>
+              <div class="radio" data-action="balance" data-value="half"><strong>Half &amp; half</strong><span>My interests + discovery</span></div>
+              <div class="radio" data-action="balance" data-value="mostly_mine"><strong>Mostly mine</strong><span>Stay close to my topics</span></div>
+              <div class="radio" data-action="balance" data-value="discovery"><strong>More discovery</strong><span>Surprise me more</span></div>
+              <button type="button" class="btn primary" data-action="build">Build my feed</button>
+              <button type="button" class="btn ghost" data-action="nav" data-screen="welcome">Back</button>
+            </section>
+
+            <section class="screen" data-screen="demos" style="display:none">
+              <h1 class="h1" style="font-size:22px">Warm demo readers</h1>
+              <p class="p">history ≥ 5 → warm path + v4 re-rank</p>
+              <div id="demo-list"></div>
+              <button type="button" class="btn ghost" data-action="nav" data-screen="welcome">Back</button>
+            </section>
+
+            <section class="screen" data-screen="feed" style="display:none;padding-top:0">
+              <div class="feed-meta" id="feed-meta"></div>
+              <div id="feed-list" style="padding:0 0 12px"></div>
+            </section>
+
+            <section class="screen" data-screen="article" style="display:none">
+              <div id="article-body"></div>
+            </section>
+
+            <section class="screen" data-screen="explain" style="display:none">
+              <h1 class="h1" style="font-size:20px">Why this article?</h1>
+              <div id="explain-body"></div>
+            </section>
+
+            <section class="screen" data-screen="debug" style="display:none">
+              <h1 class="h1" style="font-size:20px">Debug Lab</h1>
+              <p class="p">Pipeline path, slot log, v4 knobs</p>
+              <div id="debug-body"></div>
+            </section>
+
+            <div class="toast" id="toast"></div>
+          </div>
+
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

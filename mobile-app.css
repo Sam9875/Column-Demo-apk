@@ -1,0 +1,282 @@
+/* =========================================================
+   Phone-only app inside a realistic device frame on page.
+   On real phones/APK: full-bleed (no fake bezel).
+   ========================================================= */
+
+html, body.phone-only {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body.phone-only {
+  min-height: 100%;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(900px 500px at 20% 0%, rgba(26, 102, 232, 0.18), transparent 55%),
+    radial-gradient(700px 400px at 90% 20%, rgba(109, 40, 217, 0.12), transparent 50%),
+    #0b1220;
+}
+
+.device-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px;
+  box-sizing: border-box;
+}
+
+/* Outer black phone bezel */
+.phone-bezel {
+  position: relative;
+  width: min(390px, calc(100vw - 24px));
+  height: min(820px, calc(100dvh - 28px));
+  padding: 12px;
+  border-radius: 46px;
+  background: linear-gradient(160deg, #2a3142 0%, #0a0d14 42%, #151a26 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+/* Side buttons */
+.phone-btn {
+  position: absolute;
+  background: #1a1f2b;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.phone-btn-power {
+  right: -3px;
+  top: 148px;
+  width: 3px;
+  height: 64px;
+}
+.phone-btn-vol-up {
+  left: -3px;
+  top: 130px;
+  width: 3px;
+  height: 36px;
+}
+.phone-btn-vol-down {
+  left: -3px;
+  top: 176px;
+  width: 3px;
+  height: 36px;
+}
+
+.phone-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  overflow: hidden;
+  background: #f4f6fa;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #f4f6fa !important;
+  border-radius: 36px !important;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Dynamic island */
+.dynamic-island {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 26px;
+  background: #0a0d14;
+  border-radius: 20px;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Status bar under island: time left / battery right */
+.status-bar {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  align-items: center !important;
+  flex-shrink: 0;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 14px 18px 0 !important;
+  background: transparent !important;
+  pointer-events: none;
+  z-index: 15;
+  position: relative;
+}
+
+.status-bar .sb-left {
+  justify-self: start !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #0b1220;
+  padding-left: 2px;
+}
+
+.status-bar .sb-right {
+  justify-self: end !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  line-height: 1;
+  color: #0b1220;
+  padding-right: 2px;
+}
+
+.status-bar .sb-pct {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.4em;
+  text-align: right;
+}
+
+.status-bar .sb-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-bar .sb-icons svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  display: block;
+}
+
+.battery {
+  width: 22px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 2.5px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.battery::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 2.5px;
+  width: 2px;
+  height: 5px;
+  border-radius: 0 1px 1px 0;
+  background: currentColor;
+}
+
+.battery > i {
+  display: block;
+  height: 100%;
+  width: 87%;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.app {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  position: relative;
+}
+
+.screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 16px 28px !important;
+}
+
+.screen[data-screen="feed"] {
+  padding-top: 0 !important;
+}
+
+.topbar,
+.toolbar {
+  flex-shrink: 0;
+}
+
+.home-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: #0b1220;
+  opacity: 0.2;
+  z-index: 25;
+  pointer-events: none;
+}
+
+/* ---------- Real phone / APK: full screen, no decorative bezel ---------- */
+@media (max-width: 520px), (hover: none) and (pointer: coarse) {
+  body.phone-only {
+    background: #f4f6fa !important;
+    display: block;
+    padding: 0;
+  }
+  .device-stage {
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+  }
+  .phone-bezel {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #f4f6fa;
+  }
+  .phone-btn,
+  .dynamic-island,
+  .home-indicator {
+    display: none !important;
+  }
+  .phone-shell,
+  .phone-inner {
+    border-radius: 0 !important;
+    height: 100%;
+  }
+  .status-bar {
+    height: auto !important;
+    min-height: 28px !important;
+    padding: max(8px, env(safe-area-inset-top, 8px)) 16px 6px !important;
+  }
+  .screen {
+    padding-bottom: max(28px, env(safe-area-inset-bottom, 20px)) !important;
+  }
+}
