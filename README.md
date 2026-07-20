@@ -1,88 +1,83 @@
-# Column Recommender — Interactive Prototype
+# Column Recommender Prototype
 
-Working **news feed prototype** for the Column thesis project.
+Interactive **news feed demo** for the Column thesis recommender.
 
-- Cold-start onboarding (survey-style preferences)
-- Personalized feed with open / save / skip
-- Warm demo users
-- Explainability (“Why?”)
-- Debug panel (v4 re-rank: freshness, MMR, caps)
-- Offline rich article catalog (no backend required)
-
-> Demo scope: offline catalog + thesis ranking rules. Warm scores stand in for the trained two-tower model; not live production data.
+Works offline in the browser. No backend. No Expo.
 
 ---
 
-## Try the web demo
+## Try it in the browser
 
-### Option 1 — GitHub Pages (after you enable it)
-
-Once Pages is on for this repo:
-
-**https://YOUR_GITHUB_USERNAME.github.io/column-recommender-demo/**
-
-### Option 2 — Run locally
+1. Open this folder on your computer  
+2. In a terminal:
 
 ```bash
-# from this folder
 python -m http.server 8790
 ```
 
-Open: http://127.0.0.1:8790/
+3. Open: **http://127.0.0.1:8790/**
+
+Or use the live site (if GitHub Pages is enabled):
+
+**https://sam9875.github.io/Column-Demo-apk/**
 
 ---
 
-## Android APK
+## Install on Android
 
-Download from this repo:
-
-- [`release/Column_Prototype.apk`](./release/Column_Prototype.apk)
-
-Or from **Releases** (if published).
-
-**Install on Android**
-
-1. Download the APK  
-2. Open it on the phone  
-3. Allow “Install unknown apps” if asked  
+1. Download the APK:  
+   **[release/Column_Prototype.apk](./release/Column_Prototype.apk)**  
+   (or [direct download](https://github.com/Sam9875/Column-Demo-apk/raw/main/release/Column_Prototype.apk))
+2. Open the file on an Android phone  
+3. Allow **Install unknown apps** if asked  
 4. Install → open **Column Prototype**
 
-iPhone cannot install APKs — use the web demo instead.
+iPhone cannot install APKs — use the browser version instead.
 
 ---
 
-## 5-minute walkthrough
+## How to use (5 minutes)
 
-1. **Start as new reader** → enter name → pick topics/places → **Build my feed**  
-2. Confirm **cold** path → open a story (**Open article** / cover / title)  
-3. **Save** / **Why?** / back to feed  
-4. **Refresh feed** → headlines change  
-5. **Debug** → change λ MMR → **Re-rank feed** → back to feed  
-6. **Demos** → Giulia (warm path)  
-7. Open 5 different articles as a new user → path becomes **warm**
+1. Tap **Start as new reader**  
+2. Type your name → pick topics / places → **Build my feed**  
+3. You should see a **cold** feed (new-user path)  
+4. Open a story with **Open article** (or tap the cover / title)  
+5. Try **Save**, **Skip**, **Why?**  
+6. Tap **Refresh feed** — headlines should change  
+7. Tap **Debug** — change λ MMR or freshness → **Re-rank feed** → back to feed  
+8. Tap **Demos** → open **Giulia** (warm-user path)  
+9. As a new user, open **5 different** articles → path becomes **warm**
 
-More detail: [COMPANY_DEMO_GUIDE.md](./COMPANY_DEMO_GUIDE.md)
-
----
-
-## What is “real” vs demo
-
-| Included (real logic) | Demo stand-in |
-|------------------------|---------------|
-| Survey cold-slot order | Not live Column production traffic |
-| v4 freshness / MMR / publisher caps | Warm scores ≠ trained SageMaker v3 weights |
-| Offline explainable ranking | Fixed article catalog (not full CMS) |
+**New** / logo resets the session.
 
 ---
 
-## Tech
+## What you’re looking at
 
-- Static HTML/CSS/JS (works offline after load)
-- Capacitor Android shell for the APK
-- No server required for ranking
+| Feature | What it is |
+|--------|------------|
+| Cold path | New users (history &lt; 5) — survey-style slots: popular → theme → place → publisher → surprise |
+| Warm path | Users with more history / demo users — preference scores + v4 re-rank |
+| v4 re-rank | Freshness boost, MMR diversity, publisher/theme caps |
+| Why? | Why that card was ranked for you |
+| Debug | Inspect path, slots, final ranking; tweak re-rank knobs |
 
 ---
 
-## License / use
+## Demo scope (please read)
 
-Internal demo for company review of the thesis recommender work. Not an official Column production app.
+- **Real:** cold-start rules, v4 re-rank logic, explainable feed, offline catalog  
+- **Demo stand-in:** warm scores are not the trained SageMaker model weights  
+- **Not production:** not live Column data / not the real Column app  
+
+This is a thesis prototype for company review.
+
+---
+
+## Repo contents
+
+```
+index.html, app.js, data.js, engine.js, styles…
+assets/          logo
+release/         Column_Prototype.apk
+```
